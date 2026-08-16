@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ripple Canvas</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0d1117;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        cursor: crosshair;
+      }
+
+      p {
+        position: fixed;
+        bottom: 1.5rem;
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        color: #6e7681;
+        font: 0.875rem system-ui, sans-serif;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <p>Click anywhere</p>
+
+    <script type="module">
+      import { createRipple, opacity, step } from './src/ripple.js';
+
+      const canvas = document.getElementById('stage');
+      const context = canvas.getContext('2d');
+
+      let ripples = [];
+
+      function resize() {
+        const ratio = window.devicePixelRatio || 1;
+        const { innerWidth: width, innerHeight: height } = window;
+
+        // Back the canvas with more pixels than it occupies, so the rings stay
+        // sharp on high-density displays, then scale drawing back to CSS units.
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+
+      function draw() {
+        context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        for (const ripple of ripples) {
+          context.beginPath();
+          context.arc(ripple.x, ripple.y, ripple.radius, 0, Math.PI * 2);
+          context.strokeStyle = `rgba(88, 166, 255, ${opacity(ripple)})`;
+          context.lineWidth = 2;
+          context.stroke();
+        }
+      }
+
+      let previous = performance.now();
+
+      function frame(now) {
+        ripples = step(ripples, (now - previous) / 1000);
+        previous = now;
+
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      canvas.addEventListener('pointerdown', (event) => {
+        ripples.push(createRipple(event.clientX, event.clientY));
+      });
+
+      window.addEventListener('resize', resize);
+
+      resize();
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

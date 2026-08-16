@@ -1,0 +1,11 @@
+{
+  "name": "ripple-canvas",
+  "version": "1.0.0",
+  "description": "Click anywhere and watch the ripples spread across a canvas.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
