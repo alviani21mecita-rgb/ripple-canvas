@@ -35,6 +35,10 @@ makes it testable without a browser:
 | `opacity(ripple)` | Fades from `1` at the centre to `0` at the edge |
 | `step(ripples, dt)` | Advances a list and drops the finished ones |
 
+`step` caps `dt` at `MAX_STEP`. Browsers pause animation frames for background
+tabs, so the first frame after returning reports the entire time away — without
+the cap every ripple would jump past its maximum radius and vanish at once.
+
 `index.html` handles everything the browser owns: sizing the canvas for the
 display's pixel ratio, listening for clicks, and drawing each frame.
 

@@ -7,6 +7,7 @@ import {
   isAlive,
   opacity,
   step,
+  MAX_STEP,
 } from '../src/ripple.js';
 
 test('a new ripple starts at the given point with no radius', () => {
@@ -55,12 +56,31 @@ test('opacity fades from 1 at the centre to 0 at the edge', () => {
 test('step advances every ripple it is given', () => {
   const ripples = [createRipple(0, 0, { speed: 100 })];
 
-  assert.equal(step(ripples, 0.1)[0].radius, 10);
+  assert.equal(step(ripples, 0.01)[0].radius, 1);
 });
 
 test('step drops ripples that have finished', () => {
-  const done = createRipple(0, 0, { speed: 100, maxRadius: 10 });
+  const nearly = { ...createRipple(0, 0, { speed: 100, maxRadius: 10 }), radius: 9 };
   const fresh = createRipple(5, 5, { speed: 100, maxRadius: 500 });
 
-  assert.equal(step([done, fresh], 1).length, 1);
+  assert.equal(step([nearly, fresh], MAX_STEP).length, 1);
+});
+
+test('step caps the time delta at MAX_STEP', () => {
+  const ripple = createRipple(0, 0, { speed: 100, maxRadius: 500 });
+
+  // Five seconds away from the tab must not count as five seconds of growth.
+  assert.equal(step([ripple], 5)[0].radius, 100 * MAX_STEP);
+});
+
+test('step leaves a normal frame delta alone', () => {
+  const ripple = createRipple(0, 0, { speed: 100 });
+
+  assert.equal(step([ripple], 0.016)[0].radius, 1.6);
+});
+
+test('ripples survive a long gap between frames', () => {
+  const ripples = [createRipple(0, 0), createRipple(10, 10)];
+
+  assert.equal(step(ripples, 5).length, 2);
 });
