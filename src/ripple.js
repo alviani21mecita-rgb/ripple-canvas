@@ -6,6 +6,12 @@ export const DEFAULTS = {
   maxRadius: 240, // the ring is gone once it reaches this
 };
 
+// Browsers stop firing animation frames while a tab is in the background, so
+// the first frame after returning reports the whole time away. Treating that
+// as one step would jump every ripple past its maximum radius at once, and
+// they would all disappear together. Cap the step at roughly two frames.
+export const MAX_STEP = 1 / 30;
+
 /** A ripple starts as a zero-radius ring at the point that was clicked. */
 export function createRipple(x, y, options = {}) {
   return { x, y, radius: 0, ...DEFAULTS, ...options };
@@ -27,7 +33,13 @@ export function opacity(ripple) {
   return Math.min(1, Math.max(0, remaining));
 }
 
-/** Advances every ripple by `dt` seconds and drops the ones that finished. */
+/**
+ * Advances every ripple and drops the ones that finished. `dt` is capped at
+ * `MAX_STEP` seconds, so an unusually long gap between frames slows the
+ * animation down rather than skipping it.
+ */
 export function step(ripples, dt) {
-  return ripples.map((ripple) => advance(ripple, dt)).filter(isAlive);
+  const capped = Math.min(dt, MAX_STEP);
+
+  return ripples.map((ripple) => advance(ripple, capped)).filter(isAlive);
 }
